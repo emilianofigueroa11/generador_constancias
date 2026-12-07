@@ -171,7 +171,7 @@ export function decidir(cabecera, usuarioEsperado, claveEsperada) {
 // PUNTO DE ENTRADA DE VERCEL
 // ============================================
 
-export default function proxy(request) {
+export default function middleware(request) {
 
     const resultado = decidir(
         request.headers.get('authorization'),
