@@ -1,8 +1,194 @@
-const { jsPDF } = window.jspdf;
+// ============================================
+// GENERADOR DE CONSTANCIAS
+// ============================================
+
+/*
+   Dos modos de trabajo:
+
+   - Manual: una constancia a la vez, como siempre.
+
+   - Masivo: un .csv o .xlsx produce un .zip con
+     todas las constancias en PDF.
+
+   Los datos comunes (evento, detalles, firmante,
+   cargo y la imagen de la firma) salen del panel.
+
+   El archivo solo necesita traer lo que cambia
+   de una persona a otra.
+*/
 
 
 // ============================================
-// FUNCIÓN PARA CARGAR FIRMA
+// MEDIDAS DE LA HOJA
+// ============================================
+
+/*
+   A4 horizontal a 96 DPI.
+
+   Debe coincidir con el style del
+   #constancia-container en el HTML.
+*/
+
+const ANCHO_PX = 1123;
+const ALTO_PX = 794;
+
+
+// ============================================
+// ROLES
+// ============================================
+
+/*
+   El <select> del panel guarda la frase completa,
+   pero en el Excel la gente escribe solo la palabra.
+
+   Aqui traducimos de una a otra.
+*/
+
+const FRASES_ROL = {
+    'asistente': 'su valiosa participación como ASISTENTE',
+    'ponente': 'su destacada participación como PONENTE',
+    'organizador': 'su colaboración como ORGANIZADOR',
+    'moderador': 'su participación como MODERADOR'
+};
+
+
+// ============================================
+// COLUMNAS RECONOCIDAS DEL ARCHIVO
+// ============================================
+
+/*
+   Cada campo acepta varios encabezados posibles,
+   para no obligar a escribirlos de una forma exacta.
+
+   La comparacion ignora acentos y mayusculas.
+*/
+
+const COLUMNAS = {
+    nombre: [
+        'nombre',
+        'nombres',
+        'nombre del participante',
+        'nombre completo',
+        'participante'
+    ],
+    rol: [
+        'rol',
+        'tipo',
+        'participacion',
+        'tipo de participacion',
+        'tipo de participante'
+    ],
+    evento: [
+        'evento',
+        'nombre del evento',
+        'curso',
+        'taller'
+    ],
+    detalles: [
+        'detalles',
+        'detalle',
+        'fecha y lugar',
+        'fecha',
+        'lugar',
+        'sede'
+    ],
+    firmante: [
+        'firmante',
+        'firma',
+        'nombre firmante',
+        'nombre del firmante'
+    ],
+    cargo: [
+        'cargo',
+        'puesto',
+        'cargo firmante'
+    ],
+    email: [
+        'email',
+        'e-mail',
+        'mail',
+        'correo',
+        'correo electronico'
+    ]
+};
+
+
+// ============================================
+// ESTADO DEL MODO MASIVO
+// ============================================
+
+let filasCargadas = [];
+let columnasIgnoradas = [];
+let cancelarLote = false;
+let loteEnCurso = false;
+
+
+// ============================================
+// NORMALIZAR TEXTO
+// ============================================
+
+/*
+   Quita acentos y mayusculas para poder comparar
+   encabezados y roles sin importar como los
+   hayan escrito.
+*/
+
+function normalizar(texto) {
+
+    return String(texto === null || texto === undefined ? '' : texto)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+
+}
+
+
+// ============================================
+// OBTENER jsPDF
+// ============================================
+
+/*
+   Antes esto se desestructuraba en la primera linea
+   del archivo.
+
+   Si el CDN fallaba, el script entero se rompia y
+   ni la vista previa funcionaba.
+
+   Ahora se pide solo cuando hace falta.
+*/
+
+function obtenerJsPDF() {
+
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+
+        throw new Error(
+            'No se pudo cargar jsPDF. Revisa tu conexión a internet.'
+        );
+
+    }
+
+    return window.jspdf.jsPDF;
+
+}
+
+
+function verificarLibreria(objeto, nombre) {
+
+    if (!objeto) {
+
+        throw new Error(
+            'No se pudo cargar ' + nombre +
+            '. Revisa tu conexión a internet.'
+        );
+
+    }
+
+}
+
+
+// ============================================
+// CARGAR FIRMA
 // ============================================
 
 function cargarFirma(event) {
@@ -20,79 +206,84 @@ function cargarFirma(event) {
         };
 
         reader.readAsDataURL(input.files[0]);
+
     }
+
 }
 
 
 // ============================================
-// ACTUALIZAR CONSTANCIA
+// DATOS DEL PANEL
 // ============================================
 
-function actualizarConstancia() {
+/*
+   Lee los seis campos del panel y los devuelve
+   como objeto. Son los valores comunes del lote.
+*/
 
-    // ========================================
-    // INPUTS
-    // ========================================
+function obtenerDatosPanel() {
 
-    const nombre = document.getElementById('inputNombre').value;
-    const rol = document.getElementById('inputRol').value;
-    const evento = document.getElementById('inputEvento').value;
-    const detalles = document.getElementById('inputDetalles').value;
-    const fNombre = document.getElementById('inputFirmaNombre').value;
-    const fCargo = document.getElementById('inputFirmaCargo').value;
+    return {
+        nombre: document.getElementById('inputNombre').value,
+        rol: document.getElementById('inputRol').value,
+        evento: document.getElementById('inputEvento').value,
+        detalles: document.getElementById('inputDetalles').value,
+        firmante: document.getElementById('inputFirmaNombre').value,
+        cargo: document.getElementById('inputFirmaCargo').value
+    };
+
+}
 
 
-    // ========================================
-    // ELEMENTOS DE LA CONSTANCIA
-    // ========================================
+// ============================================
+// PINTAR LA CONSTANCIA
+// ============================================
+
+/*
+   Escribe un objeto de datos en la hoja.
+
+   La usan los dos modos: el manual con lo que hay
+   en el panel, y el masivo con cada fila.
+*/
+
+function pintarConstancia(datos) {
 
     const displayNombre = document.getElementById('displayNombre');
 
+    const nombre = datos.nombre || '';
+
 
     // ========================================
-    // ACTUALIZAR TEXTOS
+    // TEXTOS
     // ========================================
 
-    displayNombre.textContent =
-        nombre || "Nombre del Participante";
+    displayNombre.textContent = nombre || 'Nombre del Participante';
 
-    document.getElementById('displayRol').textContent = rol;
+    document.getElementById('displayRol').textContent =
+        frasePorRol(datos.rol);
 
-    document.getElementById('displayEvento').textContent = evento;
+    document.getElementById('displayEvento').textContent =
+        datos.evento || '';
 
-    document.getElementById('displayDetalles').textContent = detalles;
+    document.getElementById('displayDetalles').textContent =
+        datos.detalles || '';
 
-    document.getElementById('displayFirmaNombre').textContent = fNombre;
+    document.getElementById('displayFirmaNombre').textContent =
+        datos.firmante || '';
 
-    document.getElementById('displayFirmaCargo').textContent = fCargo;
+    document.getElementById('displayFirmaCargo').textContent =
+        datos.cargo || '';
 
 
     // ========================================
     // AJUSTE DEL NOMBRE
     // ========================================
 
-    /*
-       Primero eliminamos cualquier clase
-       anterior.
-    */
-
     displayNombre.classList.remove(
         'nombre-largo',
         'nombre-muy-largo',
         'nombre-extremo'
     );
-
-
-    /*
-       Ahora hacemos ajustes graduales.
-
-       Ya no tenemos el salto brusco:
-
-       35 caracteres
-       4xl -> 2xl
-
-       Ahora existen varios niveles.
-    */
 
     if (nombre.length > 50) {
 
@@ -111,6 +302,41 @@ function actualizarConstancia() {
         displayNombre.classList.add('nombre-largo');
 
     }
+
+}
+
+
+// ============================================
+// FRASE DEL ROL
+// ============================================
+
+/*
+   "PONENTE" se convierte en la frase larga.
+
+   Si escribieron otra cosa, se respeta tal cual,
+   para que puedan poner una frase propia.
+*/
+
+function frasePorRol(valor) {
+
+    if (!valor) {
+        return '';
+    }
+
+    const clave = normalizar(valor);
+
+    return FRASES_ROL[clave] || valor;
+
+}
+
+
+// ============================================
+// ACTUALIZAR CONSTANCIA (MODO MANUAL)
+// ============================================
+
+function actualizarConstancia() {
+
+    pintarConstancia(obtenerDatosPanel());
 
 }
 
@@ -140,189 +366,212 @@ function esperarRenderizado() {
 
 
 // ============================================
-// DESCARGAR PDF
+// NOMBRE DEL ARCHIVO PDF
+// ============================================
+
+function nombreArchivoPdf(nombre) {
+
+    let base = String(nombre || 'participante')
+
+        .normalize('NFD')
+
+        .replace(/[\u0300-\u036f]/g, '')
+
+        .replace(/[^a-z0-9]/gi, '_')
+
+        .replace(/_+/g, '_')
+
+        .replace(/^_+|_+$/g, '')
+
+        .toLowerCase();
+
+
+    if (!base) {
+        base = 'participante';
+    }
+
+    return 'Constancia_GCTC_' + base + '.pdf';
+
+}
+
+
+// ============================================
+// GENERAR EL PDF DE LA HOJA ACTUAL
+// ============================================
+
+/*
+   Devuelve un Blob, no lo descarga.
+
+   Asi el mismo codigo sirve para la descarga
+   individual y para meterlo en el ZIP.
+*/
+
+async function generarPdfBlob() {
+
+    const JsPDFCtor = obtenerJsPDF();
+
+    verificarLibreria(window.html2canvas, 'html2canvas');
+
+    const elemento = document.getElementById('constancia-container');
+
+
+    // ========================================
+    // ESPERAR FUENTES Y RENDERIZADO
+    // ========================================
+
+    if (document.fonts && document.fonts.ready) {
+
+        await document.fonts.ready;
+
+    }
+
+    await esperarRenderizado();
+
+
+    // ========================================
+    // RASTERIZAR
+    // ========================================
+
+    const canvas = await html2canvas(elemento, {
+
+        scale: 2,
+
+        useCORS: true,
+
+        allowTaint: true,
+
+        backgroundColor: '#ffffff',
+
+        logging: false,
+
+        width: ANCHO_PX,
+
+        height: ALTO_PX,
+
+        windowWidth: ANCHO_PX,
+
+        windowHeight: ALTO_PX
+
+    });
+
+
+    const imgData = canvas.toDataURL('image/png');
+
+
+    /*
+       Liberamos el canvas de inmediato.
+
+       En un lote de cientos de constancias esto
+       es la diferencia entre que termine y que
+       la pestaña se quede sin memoria.
+    */
+
+    canvas.width = 0;
+    canvas.height = 0;
+
+
+    // ========================================
+    // ARMAR EL PDF
+    // ========================================
+
+    const pdf = new JsPDFCtor({
+
+        orientation: 'landscape',
+
+        unit: 'mm',
+
+        format: 'a4',
+
+        /*
+           Sin esto jsPDF guarda la imagen SIN comprimir
+           y cada constancia pesa casi 14 MB.
+
+           Con compresion pesa unos 150 KB, y como es
+           Flate (sin perdida) no se pierde nada de
+           calidad: es la misma imagen.
+        */
+
+        compress: true
+
+    });
+
+    pdf.addImage(
+        imgData,
+        'PNG',
+        0,
+        0,
+        pdf.internal.pageSize.getWidth(),
+        pdf.internal.pageSize.getHeight()
+    );
+
+    return pdf.output('blob');
+
+}
+
+
+// ============================================
+// DESCARGAR UN BLOB
+// ============================================
+
+function descargarBlob(blob, nombreArchivo) {
+
+    const url = URL.createObjectURL(blob);
+
+    const enlace = document.createElement('a');
+
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+
+    document.body.appendChild(enlace);
+    enlace.click();
+    document.body.removeChild(enlace);
+
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+}
+
+
+// ============================================
+// DESCARGAR PDF INDIVIDUAL
 // ============================================
 
 async function descargarPDF() {
 
     const btn = document.getElementById('btnDownload');
 
-    const originalText = btn.innerHTML;
-
-
-    // ========================================
-    // DESACTIVAR BOTÓN
-    // ========================================
+    const textoOriginal = btn.innerHTML;
 
     btn.disabled = true;
+    btn.innerHTML = 'Generando...';
 
-    btn.innerHTML = `Generando...`;
-
-    btn.classList.add(
-        'opacity-75',
-        'cursor-not-allowed'
-    );
+    btn.classList.add('opacity-75', 'cursor-not-allowed');
 
 
     try {
 
-        const elemento =
-            document.getElementById('constancia-container');
+        const datos = obtenerDatosPanel();
 
+        pintarConstancia(datos);
 
-        // ====================================
-        // ESPERAR A QUE LAS FUENTES TERMINEN
-        // ====================================
+        const blob = await generarPdfBlob();
 
-        if (document.fonts && document.fonts.ready) {
-
-            await document.fonts.ready;
-
-        }
-
-
-        // ====================================
-        // ESPERAR RENDERIZADO
-        // ====================================
-
-        await esperarRenderizado();
-
-
-        // ====================================
-        // GENERAR CANVAS
-        // ====================================
-
-        const canvas = await html2canvas(elemento, {
-
-            scale: 2,
-
-            useCORS: true,
-
-            allowTaint: true,
-
-            backgroundColor: '#ffffff',
-
-            logging: false,
-
-            /*
-               Mantener exactamente las dimensiones
-               de la constancia.
-            */
-
-            width: 1123,
-
-            height: 794,
-
-            windowWidth: 1123,
-
-            windowHeight: 794
-
-        });
-
-
-        // ====================================
-        // CONVERTIR A IMAGEN
-        // ====================================
-
-        const imgData =
-            canvas.toDataURL('image/png');
-
-
-        // ====================================
-        // CREAR PDF A4 HORIZONTAL
-        // ====================================
-
-        const pdf = new jsPDF({
-
-            orientation: 'landscape',
-
-            unit: 'mm',
-
-            format: 'a4'
-
-        });
-
-
-        const pdfWidth =
-            pdf.internal.pageSize.getWidth();
-
-        const pdfHeight =
-            pdf.internal.pageSize.getHeight();
-
-
-        // ====================================
-        // INSERTAR IMAGEN
-        // ====================================
-
-        pdf.addImage(
-
-            imgData,
-
-            'PNG',
-
-            0,
-
-            0,
-
-            pdfWidth,
-
-            pdfHeight
-
-        );
-
-
-        // ====================================
-        // NOMBRE DEL ARCHIVO
-        // ====================================
-
-        let nombreArchivo =
-            document.getElementById('inputNombre').value ||
-            "participante";
-
-
-        nombreArchivo = nombreArchivo
-
-            .normalize("NFD")
-
-            .replace(/[\u0300-\u036f]/g, "")
-
-            .replace(/[^a-z0-9]/gi, '_')
-
-            .replace(/_+/g, '_')
-
-            .toLowerCase();
-
-
-        // ====================================
-        // GUARDAR PDF
-        // ====================================
-
-        pdf.save(
-            `Constancia_GCTC_${nombreArchivo}.pdf`
-        );
-
+        descargarBlob(blob, nombreArchivoPdf(datos.nombre));
 
     }
 
     catch (err) {
 
-        console.error("Error:", err);
+        console.error('Error:', err);
 
         alert(
-            "Hubo un error al generar el PDF. Verifica tu conexión a internet para cargar los logos."
+            err && err.message
+                ? err.message
+                : 'Hubo un error al generar el PDF.'
         );
 
     }
 
-
-    // ========================================
-    // RESTAURAR BOTÓN
-    // ========================================
-
-    restaurarBoton(
-        btn,
-        originalText
-    );
+    restaurarBoton(btn, textoOriginal);
 
 }
 
@@ -334,13 +583,596 @@ async function descargarPDF() {
 function restaurarBoton(btn, textoOriginal) {
 
     btn.disabled = false;
-
     btn.innerHTML = textoOriginal;
 
-    btn.classList.remove(
-        'opacity-75',
-        'cursor-not-allowed'
-    );
+    btn.classList.remove('opacity-75', 'cursor-not-allowed');
+
+}
+
+
+// ============================================
+// ============================================
+// MODO MASIVO
+// ============================================
+// ============================================
+
+
+// ============================================
+// LEER EL ARCHIVO (.csv o .xlsx)
+// ============================================
+
+function cargarArchivoMasivo(event) {
+
+    const archivo = event.target.files && event.target.files[0];
+
+    if (!archivo) {
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function (e) {
+
+        try {
+
+            verificarLibreria(window.XLSX, 'SheetJS');
+
+            /*
+               SheetJS lee .csv y .xlsx con la misma
+               llamada, asi que no hay que distinguir
+               entre los dos formatos.
+            */
+
+            const libro = XLSX.read(
+                new Uint8Array(e.target.result),
+                { type: 'array' }
+            );
+
+            const hoja = libro.Sheets[libro.SheetNames[0]];
+
+            if (!hoja) {
+                throw new Error('El archivo no tiene ninguna hoja con datos.');
+            }
+
+            const crudas = XLSX.utils.sheet_to_json(
+                hoja,
+                { defval: '', raw: false }
+            );
+
+            procesarFilas(crudas);
+
+        }
+
+        catch (err) {
+
+            console.error('Error al leer el archivo:', err);
+
+            filasCargadas = [];
+
+            mostrarResumen(
+                '<span class="text-red-700 font-bold">No se pudo leer el archivo.</span> ' +
+                (err && err.message ? err.message : ''),
+                false
+            );
+
+        }
+
+    };
+
+    reader.onerror = function () {
+
+        mostrarResumen(
+            '<span class="text-red-700 font-bold">No se pudo abrir el archivo.</span>',
+            false
+        );
+
+    };
+
+    reader.readAsArrayBuffer(archivo);
+
+}
+
+
+// ============================================
+// MAPEAR UNA FILA DEL ARCHIVO
+// ============================================
+
+/*
+   Convierte los encabezados que escribieron en
+   los campos que entiende la constancia.
+*/
+
+function mapearFila(cruda, ignoradas) {
+
+    const salida = {};
+
+    Object.keys(cruda).forEach(encabezado => {
+
+        const clave = normalizar(encabezado);
+
+        let reconocido = false;
+
+        Object.keys(COLUMNAS).forEach(campo => {
+
+            if (COLUMNAS[campo].indexOf(clave) !== -1) {
+
+                const valor = String(cruda[encabezado]).trim();
+
+                if (valor) {
+                    salida[campo] = valor;
+                }
+
+                reconocido = true;
+
+            }
+
+        });
+
+        if (!reconocido && clave && ignoradas.indexOf(encabezado) === -1) {
+
+            ignoradas.push(encabezado);
+
+        }
+
+    });
+
+    return salida;
+
+}
+
+
+// ============================================
+// PROCESAR LAS FILAS LEÍDAS
+// ============================================
+
+function procesarFilas(crudas) {
+
+    columnasIgnoradas = [];
+
+    const validas = [];
+
+    let sinNombre = 0;
+
+
+    crudas.forEach(cruda => {
+
+        const fila = mapearFila(cruda, columnasIgnoradas);
+
+        if (fila.nombre) {
+            validas.push(fila);
+        }
+
+        else {
+            sinNombre++;
+        }
+
+    });
+
+
+    filasCargadas = validas;
+
+
+    // ========================================
+    // RESUMEN PARA EL USUARIO
+    // ========================================
+
+    if (!validas.length) {
+
+        mostrarResumen(
+            '<span class="text-red-700 font-bold">No se encontró ninguna fila con nombre.</span> ' +
+            'Revisa que el archivo tenga una columna llamada <code>nombre</code>.',
+            false
+        );
+
+        return;
+
+    }
+
+
+    let html = '<span class="font-bold text-teal-800">' +
+        validas.length + ' constancia' + (validas.length === 1 ? '' : 's') +
+        ' listas para generar.</span>';
+
+
+    const camposDetectados = {};
+
+    validas.forEach(f => {
+        Object.keys(f).forEach(k => { camposDetectados[k] = true; });
+    });
+
+    html += '<br>Columnas usadas: <code>' +
+        Object.keys(camposDetectados).join('</code>, <code>') + '</code>.';
+
+
+    if (sinNombre) {
+
+        html += '<br><span class="text-amber-700">' +
+            sinNombre + ' fila' + (sinNombre === 1 ? '' : 's') +
+            ' sin nombre: se omitirá' + (sinNombre === 1 ? '' : 'n') +
+            '.</span>';
+
+    }
+
+
+    if (columnasIgnoradas.length) {
+
+        html += '<br><span class="text-gray-500">Columnas ignoradas: ' +
+            columnasIgnoradas.join(', ') + '.</span>';
+
+    }
+
+
+    /*
+       Los campos que el archivo no trae se toman
+       del panel. Conviene decirlo explicitamente.
+    */
+
+    const delPanel = ['evento', 'detalles', 'firmante', 'cargo', 'rol']
+        .filter(c => !camposDetectados[c]);
+
+    if (delPanel.length) {
+
+        html += '<br><span class="text-gray-500">Del panel se tomará: ' +
+            delPanel.join(', ') + '.</span>';
+
+    }
+
+
+    if (validas.length > 300) {
+
+        html += '<br><span class="text-amber-700 font-bold">Son muchas. ' +
+            'Si la pestaña se queda sin memoria, divide el archivo en partes ' +
+            'de 300.</span>';
+
+    }
+
+
+    mostrarResumen(html, true);
+
+}
+
+
+// ============================================
+// RESUMEN EN PANTALLA
+// ============================================
+
+function mostrarResumen(html, habilitarBoton) {
+
+    const resumen = document.getElementById('masivoResumen');
+
+    resumen.innerHTML = html;
+    resumen.classList.remove('hidden');
+
+    const btn = document.getElementById('btnGenerarZip');
+
+    btn.disabled = !habilitarBoton;
+
+    if (habilitarBoton) {
+
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+        btn.textContent = 'Generar ZIP (' + filasCargadas.length + ')';
+
+    }
+
+    else {
+
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+        btn.textContent = 'Generar ZIP';
+
+    }
+
+}
+
+
+// ============================================
+// PROGRESO
+// ============================================
+
+function mostrarProgreso(hecho, total, texto) {
+
+    const caja = document.getElementById('masivoProgreso');
+
+    caja.classList.remove('hidden');
+
+    const porcentaje = total ? Math.round((hecho / total) * 100) : 0;
+
+    document.getElementById('barraProgreso').style.width = porcentaje + '%';
+
+    document.getElementById('textoProgreso').textContent =
+        texto || (hecho + ' de ' + total + ' (' + porcentaje + '%)');
+
+}
+
+
+function ocultarProgreso() {
+
+    document.getElementById('masivoProgreso').classList.add('hidden');
+
+    document.getElementById('barraProgreso').style.width = '0%';
+
+}
+
+
+// ============================================
+// CANCELAR EL LOTE
+// ============================================
+
+function cancelarGeneracion() {
+
+    if (loteEnCurso) {
+
+        cancelarLote = true;
+
+        document.getElementById('textoProgreso').textContent =
+            'Cancelando...';
+
+    }
+
+}
+
+
+// ============================================
+// CAMPO CSV
+// ============================================
+
+function csvCampo(valor) {
+
+    const texto = String(valor === null || valor === undefined ? '' : valor);
+
+    return /[",\r\n]/.test(texto)
+        ? '"' + texto.replace(/"/g, '""') + '"'
+        : texto;
+
+}
+
+
+// ============================================
+// MANIFIESTO
+// ============================================
+
+/*
+   Un CSV dentro del ZIP que dice a quien pertenece
+   cada PDF y a que correo va.
+
+   Sirve para hacer el envio con un mail merge de
+   Outlook o Gmail sin tener que adivinar nada.
+*/
+
+function construirManifiesto(registros) {
+
+    const lineas = ['archivo,nombre,email,rol'];
+
+    registros.forEach(r => {
+
+        lineas.push([
+            csvCampo(r.archivo),
+            csvCampo(r.nombre),
+            csvCampo(r.email),
+            csvCampo(r.rol)
+        ].join(','));
+
+    });
+
+    // BOM para que Excel respete los acentos
+    return '\ufeff' + lineas.join('\r\n');
+
+}
+
+
+// ============================================
+// GENERAR EL ZIP
+// ============================================
+
+async function generarZip() {
+
+    if (loteEnCurso || !filasCargadas.length) {
+        return;
+    }
+
+    const btnZip = document.getElementById('btnGenerarZip');
+    const btnManual = document.getElementById('btnDownload');
+    const btnCancelar = document.getElementById('btnCancelar');
+
+    const datosPanel = obtenerDatosPanel();
+
+    loteEnCurso = true;
+    cancelarLote = false;
+
+    btnZip.disabled = true;
+    btnManual.disabled = true;
+
+    btnZip.classList.add('opacity-50', 'cursor-not-allowed');
+    btnCancelar.classList.remove('hidden');
+
+    const total = filasCargadas.length;
+
+    const usados = {};
+    const registros = [];
+    const fallidas = [];
+
+
+    try {
+
+        verificarLibreria(window.JSZip, 'JSZip');
+
+        const zip = new JSZip();
+
+        mostrarProgreso(0, total, 'Preparando...');
+
+
+        for (let i = 0; i < total; i++) {
+
+            if (cancelarLote) {
+                break;
+            }
+
+            const fila = filasCargadas[i];
+
+            /*
+               El panel pone los valores comunes y la
+               fila solo pisa lo que trae con contenido.
+            */
+
+            const datos = Object.assign({}, datosPanel);
+
+            Object.keys(fila).forEach(k => {
+                if (fila[k]) {
+                    datos[k] = fila[k];
+                }
+            });
+
+
+            try {
+
+                pintarConstancia(datos);
+
+                const blob = await generarPdfBlob();
+
+
+                // Evitar que dos tocayos se sobreescriban
+
+                let archivo = nombreArchivoPdf(datos.nombre);
+
+                if (usados[archivo]) {
+
+                    usados[archivo]++;
+
+                    archivo = archivo.replace(
+                        /\.pdf$/,
+                        '_' + usados[archivo] + '.pdf'
+                    );
+
+                }
+
+                else {
+                    usados[archivo] = 1;
+                }
+
+
+                zip.file(archivo, blob);
+
+                registros.push({
+                    archivo: archivo,
+                    nombre: datos.nombre,
+                    email: fila.email || '',
+                    rol: datos.rol || ''
+                });
+
+            }
+
+            catch (err) {
+
+                console.error('Falló la constancia de ' + datos.nombre, err);
+
+                fallidas.push(datos.nombre);
+
+            }
+
+
+            mostrarProgreso(
+                i + 1,
+                total,
+                'Generando ' + (i + 1) + ' de ' + total +
+                ' — ' + datos.nombre
+            );
+
+        }
+
+
+        // ====================================
+        // EMPAQUETAR
+        // ====================================
+
+        if (!registros.length) {
+
+            throw new Error('No se pudo generar ninguna constancia.');
+
+        }
+
+        zip.file('_manifiesto.csv', construirManifiesto(registros));
+
+        mostrarProgreso(total, total, 'Comprimiendo el ZIP...');
+
+        const contenido = await zip.generateAsync(
+            {
+                type: 'blob',
+
+                /*
+                   Los PDF ya vienen comprimidos, asi que
+                   volver a comprimirlos solo tarda mas
+                   sin ganar espacio.
+                */
+                compression: 'STORE'
+            },
+            metadatos => {
+
+                mostrarProgreso(
+                    Math.round(metadatos.percent),
+                    100,
+                    'Comprimiendo ' + Math.round(metadatos.percent) + '%'
+                );
+
+            }
+        );
+
+
+        const sello = new Date().toISOString().slice(0, 10);
+
+        descargarBlob(contenido, 'Constancias_' + sello + '.zip');
+
+
+        // ====================================
+        // AVISO FINAL
+        // ====================================
+
+        let aviso = registros.length + ' constancia' +
+            (registros.length === 1 ? '' : 's') + ' en el ZIP.';
+
+        if (cancelarLote) {
+            aviso += ' Se canceló antes de terminar.';
+        }
+
+        if (fallidas.length) {
+            aviso += '\n\nNo se pudieron generar: ' + fallidas.join(', ');
+        }
+
+        alert(aviso);
+
+    }
+
+    catch (err) {
+
+        console.error('Error en el lote:', err);
+
+        alert(
+            err && err.message
+                ? err.message
+                : 'Hubo un error al generar el lote.'
+        );
+
+    }
+
+
+    // ========================================
+    // RESTAURAR
+    // ========================================
+
+    loteEnCurso = false;
+    cancelarLote = false;
+
+    btnManual.disabled = false;
+
+    btnZip.disabled = false;
+    btnZip.classList.remove('opacity-50', 'cursor-not-allowed');
+
+    btnCancelar.classList.add('hidden');
+
+    ocultarProgreso();
+
+    // Devolver la vista previa a los datos del panel
+    pintarConstancia(datosPanel);
 
 }
 

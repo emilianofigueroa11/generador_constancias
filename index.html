@@ -29,6 +29,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
+    <!-- Librerías para carga masiva -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
     <!-- CSS propio -->
     <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -129,7 +133,7 @@
                         rows="3"
                         class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-teal-500 outline-none transition resize-none text-sm"
                         oninput="actualizarConstancia()"
-                    >"Evento"</textarea>
+                    >Nombre del Evento</textarea>
 
                 </div>
 
@@ -175,7 +179,7 @@
                             <input
                                 type="text"
                                 id="inputFirmaNombre"
-                                value="Dr. Baeza Alzaga"
+                                value="Dr. Netzahualpilli Delgado Figueroa"
                                 class="w-full border border-gray-300 rounded-lg p-1 text-xs"
                                 oninput="actualizarConstancia()"
                             >
@@ -192,7 +196,7 @@
                             <input
                                 type="text"
                                 id="inputFirmaCargo"
-                                value="Cargo"
+                                value="Director de Investigación en salud"
                                 class="w-full border border-gray-300 rounded-lg p-1 text-xs"
                                 oninput="actualizarConstancia()"
                             >
@@ -222,7 +226,7 @@
                 </div>
 
 
-                <!-- Botón -->
+                <!-- Botón descarga individual -->
                 <div class="flex items-end mt-2">
 
                     <button
@@ -253,6 +257,110 @@
                     </button>
 
                 </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ============================================
+             CARGA MASIVA
+        ============================================ -->
+
+        <div class="mt-6 pt-5 border-t-2 border-dashed border-gray-200">
+
+            <h3 class="font-bold text-gray-700 text-sm uppercase tracking-wide mb-1">
+                Carga masiva (Excel o CSV)
+            </h3>
+
+
+            <p class="text-xs text-gray-500 mb-3 leading-relaxed">
+
+                El archivo solo necesita una columna
+                <code class="bg-gray-100 px-1 rounded">nombre</code>.
+
+                Opcionalmente
+
+                <code class="bg-gray-100 px-1 rounded">rol</code>,
+                <code class="bg-gray-100 px-1 rounded">email</code>,
+                <code class="bg-gray-100 px-1 rounded">evento</code>,
+                <code class="bg-gray-100 px-1 rounded">detalles</code>,
+                <code class="bg-gray-100 px-1 rounded">firmante</code> y
+                <code class="bg-gray-100 px-1 rounded">cargo</code>.
+
+                Lo que no venga en el archivo se toma de los campos de arriba,
+                incluida la imagen de la firma.
+
+            </p>
+
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+
+                <!-- Selector de archivo -->
+                <div>
+
+                    <input
+                        type="file"
+                        id="inputMasivo"
+                        accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        class="w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-800 hover:file:bg-blue-100 cursor-pointer border border-gray-300 rounded-lg p-1"
+                        onchange="cargarArchivoMasivo(event)"
+                    >
+
+                </div>
+
+
+                <!-- Botones del lote -->
+                <div class="flex gap-2">
+
+                    <button
+                        type="button"
+                        onclick="generarZip()"
+                        id="btnGenerarZip"
+                        disabled
+                        class="flex-1 bg-gradient-to-r from-teal-700 to-blue-900 hover:from-teal-600 hover:to-blue-800 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-200 opacity-50 cursor-not-allowed text-sm"
+                    >
+                        Generar ZIP
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="cancelarGeneracion()"
+                        id="btnCancelar"
+                        class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-lg transition text-sm"
+                    >
+                        Cancelar
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- Resumen del archivo leído -->
+            <div
+                id="masivoResumen"
+                class="hidden mt-3 text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-lg p-3 leading-relaxed"
+            ></div>
+
+
+            <!-- Progreso -->
+            <div id="masivoProgreso" class="hidden mt-3">
+
+                <div class="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+
+                    <div
+                        id="barraProgreso"
+                        class="h-2 bg-gradient-to-r from-blue-900 to-teal-500 transition-all duration-200"
+                        style="width: 0%"
+                    ></div>
+
+                </div>
+
+                <p
+                    id="textoProgreso"
+                    class="text-xs text-gray-600 mt-1 truncate"
+                ></p>
 
             </div>
 
