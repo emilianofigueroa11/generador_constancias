@@ -69,6 +69,9 @@ const COLUMNAS = {
         'nombres',
         'nombre del participante',
         'nombre completo',
+        'nombre(s)',
+        'nombre y apellidos',
+        'nombre completo del participante',
         'participante'
     ],
     rol: [
@@ -108,9 +111,84 @@ const COLUMNAS = {
         'e-mail',
         'mail',
         'correo',
-        'correo electronico'
+        'correo electronico',
+        'direccion de correo electronico',
+        'correo institucional'
+    ],
+    asistio: [
+        'asistio',
+        'asistencia',
+        'confirmado',
+        'confirmada',
+        'confirmacion',
+        'validado',
+        'validada',
+        'valido',
+        'presente'
     ]
 };
+
+
+// ============================================
+// COLUMNAS QUE SE IGNORAN EN SILENCIO
+// ============================================
+
+/*
+   Google Forms agrega columnas de servicio que no
+   son campos de la constancia, pero tampoco son un
+   error de quien armo el archivo.
+
+   Sin esta lista el resumen se llena de avisos
+   inutiles.
+
+   El codigo de asistencia se valida en la hoja de
+   calculo, no aqui.
+*/
+
+const IGNORAR_SILENCIO = [
+    'marca temporal',
+    'timestamp',
+    'hora de inicio',
+    'hora de finalizacion',
+    'puntuacion',
+    'score',
+    'id de respuesta',
+    'codigo',
+    'codigo de asistencia',
+    'clave de asistencia'
+];
+
+
+// ============================================
+// VALORES QUE CUENTAN COMO "SI ASISTIO"
+// ============================================
+
+/*
+   Cada quien marca la asistencia a su manera, y
+   SheetJS entrega lo que encuentra: una casilla de
+   Sheets llega como el booleano true, y un 1 llega
+   como numero.
+
+   normalizar() los convierte a texto, asi que
+   todos caben en la misma lista.
+*/
+
+const RESPUESTAS_SI = [
+    'si',
+    's',
+    'x',
+    '1',
+    'true',
+    'verdadero',
+    'v',
+    'ok',
+    'yes',
+    'y',
+    'asistio',
+    'si asistio',
+    'presente',
+    'confirmado'
+];
 
 
 // ============================================
@@ -140,6 +218,78 @@ function normalizar(texto) {
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
         .toLowerCase();
+
+}
+
+
+// ============================================
+// NORMALIZAR UN ENCABEZADO
+// ============================================
+
+/*
+   normalizar() quita acentos, pero no los signos.
+
+   Un encabezado de Google Forms casi siempre viene
+   como pregunta ("Asistio?" con sus signos), asi que
+   sin esto nunca coincidiria con la lista.
+
+   Tambien colapsa los espacios repetidos, que
+   aparecen solos al copiar y pegar.
+
+   Es solo para encabezados: los roles se siguen
+   comparando con normalizar() a secas, porque ahi
+   los signos pueden ser parte de la frase.
+*/
+
+function normalizarEncabezado(texto) {
+
+    return normalizar(texto)
+        .replace(/[¿?¡!:.]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+}
+
+
+// ============================================
+// MARCARON LA ASISTENCIA?
+// ============================================
+
+/*
+   Cualquier otro valor, incluido el vacio, cuenta
+   como NO confirmada.
+
+   Una celda en blanco significa que nadie lo ha
+   validado todavia, y lo seguro es no generar la
+   constancia.
+*/
+
+function esAfirmativo(valor) {
+
+    return RESPUESTAS_SI.indexOf(normalizar(valor)) !== -1;
+
+}
+
+
+// ============================================
+// EL ARCHIVO TRAE COLUMNA DE ASISTENCIA?
+// ============================================
+
+/*
+   Esto se mira en los encabezados crudos, no en la
+   fila ya mapeada.
+
+   mapearFila() descarta los valores vacios, asi que
+   una fila con la asistencia en blanco no genera la
+   llave 'asistio' y seria imposible distinguirla de
+   un archivo que no trae la columna.
+*/
+
+function hayColumnaAsistencia(crudas) {
+
+    return crudas.some(cruda =>
+        Object.keys(cruda).some(encabezado =>
+            COLUMNAS.asistio.indexOf(normalizarEncabezado(encabezado)) !== -1));
 
 }
 
@@ -688,7 +838,7 @@ function mapearFila(cruda, ignoradas) {
 
     Object.keys(cruda).forEach(encabezado => {
 
-        const clave = normalizar(encabezado);
+        const clave = normalizarEncabezado(encabezado);
 
         let reconocido = false;
 
@@ -708,7 +858,9 @@ function mapearFila(cruda, ignoradas) {
 
         });
 
-        if (!reconocido && clave && ignoradas.indexOf(encabezado) === -1) {
+        if (!reconocido && clave &&
+            IGNORAR_SILENCIO.indexOf(clave) === -1 &&
+            ignoradas.indexOf(encabezado) === -1) {
 
             ignoradas.push(encabezado);
 
@@ -732,19 +884,44 @@ function procesarFilas(crudas) {
     const validas = [];
 
     let sinNombre = 0;
+    let sinConfirmar = 0;
+
+
+    /*
+       El filtro de asistencia SOLO se activa si el
+       archivo trae esa columna.
+
+       De otro modo los archivos que ya se usaban,
+       hechos a mano y sin columna de asistencia,
+       dejarian de producir constancias.
+    */
+
+    const filtraAsistencia = hayColumnaAsistencia(crudas);
 
 
     crudas.forEach(cruda => {
 
         const fila = mapearFila(cruda, columnasIgnoradas);
 
-        if (fila.nombre) {
-            validas.push(fila);
+        if (!fila.nombre) {
+            sinNombre++;
+            return;
         }
 
-        else {
-            sinNombre++;
+        if (filtraAsistencia && !esAfirmativo(fila.asistio)) {
+            sinConfirmar++;
+            return;
         }
+
+        /*
+           Ya cumplio su trabajo. No es un campo de la
+           constancia, asi que no debe aparecer en el
+           resumen como si lo fuera.
+        */
+
+        delete fila.asistio;
+
+        validas.push(fila);
 
     });
 
@@ -757,6 +934,27 @@ function procesarFilas(crudas) {
     // ========================================
 
     if (!validas.length) {
+
+        /*
+           Culpar a la columna 'nombre' cuando lo que
+           pasa es que nadie esta confirmado manda a
+           la persona a buscar el problema donde no
+           esta.
+        */
+
+        if (sinConfirmar) {
+
+            mostrarResumen(
+                '<span class="text-red-700 font-bold">Ninguna fila tiene la asistencia ' +
+                'confirmada.</span> En esa columna se aceptan <code>sí</code>, ' +
+                '<code>x</code>, <code>1</code> o <code>verdadero</code>. ' +
+                'Las celdas vacías cuentan como no confirmada.',
+                false
+            );
+
+            return;
+
+        }
 
         mostrarResumen(
             '<span class="text-red-700 font-bold">No se encontró ninguna fila con nombre.</span> ' +
@@ -772,6 +970,19 @@ function procesarFilas(crudas) {
     let html = '<span class="font-bold text-teal-800">' +
         validas.length + ' constancia' + (validas.length === 1 ? '' : 's') +
         ' listas para generar.</span>';
+
+
+    /*
+       Un filtro que descarta filas en silencio es
+       peor que no tener filtro: hay que decirlo.
+    */
+
+    if (filtraAsistencia) {
+
+        html += '<br><span class="text-teal-700">Filtrando por la columna ' +
+            'de asistencia.</span>';
+
+    }
 
 
     const camposDetectados = {};
@@ -790,6 +1001,16 @@ function procesarFilas(crudas) {
             sinNombre + ' fila' + (sinNombre === 1 ? '' : 's') +
             ' sin nombre: se omitirá' + (sinNombre === 1 ? '' : 'n') +
             '.</span>';
+
+    }
+
+
+    if (sinConfirmar) {
+
+        html += '<br><span class="text-amber-700">' +
+            sinConfirmar + ' fila' + (sinConfirmar === 1 ? '' : 's') +
+            ' sin asistencia confirmada: no se ' +
+            (sinConfirmar === 1 ? 'genera' : 'generan') + '.</span>';
 
     }
 
