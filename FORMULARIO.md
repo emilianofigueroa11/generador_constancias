@@ -85,7 +85,8 @@ después, y ahí es donde se cuelan los errores.
 
 ### Nivel 3: pase de lista digital
 
-La página **`/asistencia`** del mismo sitio. Se abre en el celular de quien
+La página **`generador-constancias.vercel.app/asistencia.html`**. Se abre en el
+celular de quien
 recibe, se carga la lista de preregistrados, y se va tocando a cada persona que
 llega. Al terminar, el botón de descarga da **el mismo archivo con la columna
 `asistio` llena**, listo para subir al generador.

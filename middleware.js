@@ -246,15 +246,19 @@ export const config = {
     runtime: 'nodejs',
 
     /*
-       'asistencia' va sin prefijo de archivo porque
-       Vercel sirve la pagina en sus dos formas,
-       /asistencia.html y /asistencia.
+       El pase de lista queda fuera del candado a
+       proposito: quien recibe en la puerta no debe
+       tener acceso al generador de constancias.
 
-       Si solo se excluyera el .html, la version corta
-       pediria contraseña y la larga no.
+       Se excluye 'asistencia' sin la extension y no
+       'asistencia.html'. Hoy el sitio solo sirve
+       /asistencia.html, pero si algun dia se activaran
+       las URL limpias, la version corta tambien tiene
+       que quedar fuera; de otro modo una pediria
+       contraseña y la otra no.
 
        Contrapartida: cualquier ruta futura que empiece
-       con 'asistencia' tambien queda fuera del candado.
+       con 'asistencia' queda fuera del candado.
     */
 
     matcher: ['/((?!css/|js/|img/|favicon.ico|asistencia).*)']
