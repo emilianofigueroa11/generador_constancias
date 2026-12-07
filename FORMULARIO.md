@@ -68,7 +68,51 @@ En la pestaña **Configuración**:
 
 ## 4. Comprobar que de verdad asistieron
 
-### Si el evento es presencial
+Hay tres niveles, de menos a más trabajo. El tercero es el más fuerte y el que
+tiene herramienta propia.
+
+### Nivel 1: validar después del evento
+
+Quien dio la charla revisa las respuestas del formulario y llena la columna
+`asistio` de la hoja. El humano verifica, pero de memoria y al final del día.
+No hace falta nada más que lo que ya existe.
+
+### Nivel 2: pase de lista en papel
+
+Alguien en la puerta tacha nombres de una lista impresa. Mejor que la hoja de
+firmas —no hay letra manuscrita que descifrar—, pero alguien tiene que capturarla
+después, y ahí es donde se cuelan los errores.
+
+### Nivel 3: pase de lista digital
+
+La página **`/asistencia`** del mismo sitio. Se abre en el celular de quien
+recibe, se carga la lista de preregistrados, y se va tocando a cada persona que
+llega. Al terminar, el botón de descarga da **el mismo archivo con la columna
+`asistio` llena**, listo para subir al generador.
+
+El humano verifica y el dato queda capturado en el mismo gesto: cero
+transcripción, cero errores de dedo.
+
+Lo que conviene saber antes de usarla:
+
+- **Ábrela antes de entrar al lugar.** No depende de ninguna librería externa, así
+  que una vez cargada sigue funcionando sin señal. Lo que no puede hacer es volver
+  a abrirse si no hay internet.
+- **La lista y lo marcado se guardan en el teléfono**, para que una pestaña cerrada
+  por accidente no te cueste la mañana. Al recargar vuelve sola, sin pedir el
+  archivo otra vez.
+- **No pide contraseña, a propósito**, para que quien recibe en la puerta no tenga
+  acceso al generador de constancias. El enlace se reparte solo a quien lo va a
+  usar.
+- Como en el teléfono quedan guardados nombres y correos de personas, cuando ya
+  descargaste el CSV conviene usar **Borrar todo de este teléfono**.
+- Si llega alguien que no estaba en la lista, se puede agregar en el momento y sale
+  en el CSV como una fila más.
+
+### Otra opción para lo presencial: un código
+
+Si no quieres a nadie en la puerta con el celular, o el evento es muy grande para
+ir tachando uno por uno:
 
 **Un código que se anuncia al cerrar la sesión.** Una palabra cualquiera
 (`colibrí`, `arrayán`, lo que sea), dicha en voz alta en los últimos minutos y
@@ -94,9 +138,9 @@ formulario. Más cómodo de teclear. Proyectado, nunca impreso y repartido.
 Zoom. Llega por correo al terminar la reunión, con la hora de entrada y de salida
 de cada persona.
 
-Esta es la única prueba verdaderamente automática y sólida de las dos. **Cuando
-esté disponible, manda sobre todo lo demás**: con ella no hace falta código, basta
-cruzar el reporte con las respuestas del formulario.
+Esta es la única prueba verdaderamente automática que existe aquí. **Cuando esté
+disponible, manda sobre todo lo demás**: con ella no hace falta código ni pase de
+lista, basta cruzar el reporte con las respuestas del formulario.
 
 ---
 
@@ -114,6 +158,10 @@ Al final de la hoja de respuestas se agrega a mano una columna llamada
 Ese es el paso que cierra el círculo: pone a una persona responsable entre el
 formulario y la constancia. Sin él, el código y la restricción de cuenta son solo
 trámites.
+
+> Si usas el **pase de lista digital** (nivel 3 de la sección 4), esta columna ya
+> viene llena en el CSV que descargas, y te puedes saltar todo lo que sigue de esta
+> sección.
 
 Para llenarla rápido, en lugar de ir fila por fila se puede comparar contra el
 código esperado:

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <!--
+        Sin user-scalable=no: bloquear el zoom es un
+        problema de accesibilidad y aqui no hace falta.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pase de lista</title>
+
+    <meta name="description"
+        content="Marcar quién asistió a un evento y exportar la lista para el generador de constancias.">
+
+    <!--
+        Sin CDN a proposito: esta pagina se usa en la
+        puerta de un evento y tiene que seguir
+        funcionando con mal wifi.
+    -->
+    <link rel="stylesheet" href="css/pase-lista.css">
+
+</head>
+
+<body>
+
+    <header class="cabecera">
+
+        <h1>Pase de lista</h1>
+
+        <span class="contador" id="contador">Sin lista cargada</span>
+
+        <div class="barra" id="barra" hidden>
+
+            <input
+                type="search"
+                class="buscador"
+                id="buscador"
+                placeholder="Buscar por nombre o correo"
+                autocomplete="off"
+                autocorrect="off"
+                spellcheck="false"
+                oninput="buscar(this.value)"
+            >
+
+            <div class="filtros" role="group" aria-label="Filtrar la lista">
+
+                <button
+                    type="button"
+                    class="filtro activo"
+                    data-filtro="todos"
+                    aria-pressed="true"
+                    onclick="filtrar('todos')"
+                >Todos</button>
+
+                <button
+                    type="button"
+                    class="filtro"
+                    data-filtro="presentes"
+                    aria-pressed="false"
+                    onclick="filtrar('presentes')"
+                >Presentes</button>
+
+                <button
+                    type="button"
+                    class="filtro"
+                    data-filtro="faltan"
+                    aria-pressed="false"
+                    onclick="filtrar('faltan')"
+                >Faltan</button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <main>
+
+        <p class="aviso" id="aviso" hidden></p>
+
+
+        <!-- ========================================
+             CARGAR LA LISTA
+        ========================================= -->
+
+        <section class="tarjeta" id="zonaCarga">
+
+            <h2>Carga la lista de preregistrados</h2>
+
+            <p>
+                Un archivo <code>.csv</code> con al menos una columna
+                <code>nombre</code>. Si trae <code>email</code>, se
+                muestra debajo de cada persona para distinguir
+                a quienes se llaman igual.
+            </p>
+
+            <input
+                type="file"
+                id="inputLista"
+                accept=".csv,text/csv"
+                onchange="cargarLista(event)"
+            >
+
+            <p style="margin-top:12px">
+                Al terminar el evento, el botón de descarga te da el
+                mismo archivo con la columna <code>asistio</code> llena,
+                listo para subirlo al generador de constancias.
+            </p>
+
+        </section>
+
+
+        <!-- ========================================
+             LA LISTA
+        ========================================= -->
+
+        <section id="zonaLista" hidden>
+
+            <div class="lista" id="lista"></div>
+
+
+            <!-- Para quien llegó sin estar en la lista -->
+
+            <details>
+
+                <summary>+ Agregar a alguien que no está en la lista</summary>
+
+                <div class="agregar">
+
+                    <input
+                        type="text"
+                        id="nuevoNombre"
+                        placeholder="Nombre completo"
+                        autocomplete="off"
+                    >
+
+                    <input
+                        type="email"
+                        id="nuevoEmail"
+                        placeholder="Correo (opcional)"
+                        autocomplete="off"
+                    >
+
+                    <button
+                        type="button"
+                        class="boton"
+                        onclick="agregarPersona()"
+                    >Agregar como presente</button>
+
+                </div>
+
+            </details>
+
+
+            <div class="acciones">
+
+                <button
+                    type="button"
+                    class="boton"
+                    onclick="descargarCsv()"
+                >Descargar CSV de asistencia</button>
+
+                <button
+                    type="button"
+                    class="boton secundario"
+                    onclick="limpiar()"
+                >Borrar todo de este teléfono</button>
+
+            </div>
+
+
+            <p class="pie">
+                La lista y lo que marcas quedan guardados en este
+                teléfono, así que si la pestaña se cierra puedes seguir
+                donde ibas sin volver a buscar el archivo. Lo que no
+                puede hacer es volver a abrirse sin señal: conviene
+                cargar esta página antes de entrar al lugar.
+            </p>
+
+            <p class="pie">
+                Como ahí quedan nombres y correos de personas, cuando el
+                evento ya pasó y descargaste el CSV, conviene usar
+                <strong>Borrar todo de este teléfono</strong>.
+            </p>
+
+        </section>
+
+    </main>
+
+
+    <!-- JavaScript -->
+    <script src="js/comun.js"></script>
+    <script src="js/pase-lista.js"></script>
+
+</body>
+
+</html>

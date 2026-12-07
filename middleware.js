@@ -245,6 +245,18 @@ export const config = {
 
     runtime: 'nodejs',
 
-    matcher: ['/((?!css/|js/|img/|favicon.ico).*)']
+    /*
+       'asistencia' va sin prefijo de archivo porque
+       Vercel sirve la pagina en sus dos formas,
+       /asistencia.html y /asistencia.
+
+       Si solo se excluyera el .html, la version corta
+       pediria contraseña y la larga no.
+
+       Contrapartida: cualquier ruta futura que empiece
+       con 'asistencia' tambien queda fuera del candado.
+    */
+
+    matcher: ['/((?!css/|js/|img/|favicon.ico|asistencia).*)']
 
 };
