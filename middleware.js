@@ -237,5 +237,14 @@ export default function middleware(request) {
 */
 
 export const config = {
+
+    /*
+       Sin runtime explicito, Vercel usa el de 'edge',
+       que esta descontinuado y avisa en cada despliegue.
+    */
+
+    runtime: 'nodejs',
+
     matcher: ['/((?!css/|js/|img/|favicon.ico).*)']
+
 };
