@@ -162,9 +162,18 @@ function verificarLibreria(objeto, nombre) {
 // CARGAR FIRMA
 // ============================================
 
-function cargarFirma(event) {
+/*
+   'numero' dice de cual de las dos firmas es la
+   imagen. Si no viene, es la primera.
+*/
+
+function cargarFirma(event, numero) {
 
     const input = event.target;
+
+    const destino = Number(numero) === 2
+        ? 'displayImgFirma2'
+        : 'displayImgFirma';
 
     if (input.files && input.files[0]) {
 
@@ -172,7 +181,7 @@ function cargarFirma(event) {
 
         reader.onload = function (e) {
 
-            document.getElementById('displayImgFirma').src = e.target.result;
+            document.getElementById(destino).src = e.target.result;
 
         };
 
@@ -184,15 +193,61 @@ function cargarFirma(event) {
 
 
 // ============================================
+// CUANTAS FIRMAS LLEVA ESTA CONSTANCIA
+// ============================================
+
+/*
+   Devuelve 1 o 2.
+
+   El panel manda, con una excepcion: si la fila del
+   archivo trae una segunda firma, son dos aunque el
+   panel diga una.
+
+   Es la misma regla que la columna de asistencia: lo
+   que el archivo trae no se tira en silencio.
+
+   Para que eso funcione, obtenerDatosPanel() devuelve
+   firmante2 y cargo2 vacios cuando el panel esta en
+   una firma. Asi un valor con contenido solo puede
+   venir del archivo.
+*/
+
+function cuantasFirmas(datos) {
+
+    if (datos.firmante2 || datos.cargo2) {
+        return 2;
+    }
+
+    return Number(datos.firmas) === 2 ? 2 : 1;
+
+}
+
+
+// ============================================
+// FIRMAS ELEGIDAS EN EL PANEL
+// ============================================
+
+function firmasDelPanel() {
+
+    const select = document.getElementById('inputNumFirmas');
+
+    return select && Number(select.value) === 2 ? 2 : 1;
+
+}
+
+
+// ============================================
 // DATOS DEL PANEL
 // ============================================
 
 /*
-   Lee los seis campos del panel y los devuelve
-   como objeto. Son los valores comunes del lote.
+   Lee los campos del panel y los devuelve como
+   objeto. Son los valores comunes del lote.
 */
 
 function obtenerDatosPanel() {
+
+    const firmas = firmasDelPanel();
 
     return {
         nombre: document.getElementById('inputNombre').value,
@@ -200,7 +255,27 @@ function obtenerDatosPanel() {
         evento: document.getElementById('inputEvento').value,
         detalles: document.getElementById('inputDetalles').value,
         firmante: document.getElementById('inputFirmaNombre').value,
-        cargo: document.getElementById('inputFirmaCargo').value
+        cargo: document.getElementById('inputFirmaCargo').value,
+
+        firmas: firmas,
+
+        /*
+           Con una sola firma se devuelven vacios a
+           proposito, aunque los campos conserven lo
+           que se haya escrito antes.
+
+           De otro modo, quien pruebe dos firmas y
+           vuelva a una se llevaria la segunda firma
+           escondida en todo el lote.
+        */
+
+        firmante2: firmas === 2
+            ? document.getElementById('inputFirmaNombre2').value
+            : '',
+
+        cargo2: firmas === 2
+            ? document.getElementById('inputFirmaCargo2').value
+            : ''
     };
 
 }
@@ -244,6 +319,21 @@ function pintarConstancia(datos) {
 
     document.getElementById('displayFirmaCargo').textContent =
         datos.cargo || '';
+
+
+    // ========================================
+    // SEGUNDA FIRMA
+    // ========================================
+
+    const dos = cuantasFirmas(datos) === 2;
+
+    document.getElementById('firma2').classList.toggle('oculta', !dos);
+
+    document.getElementById('displayFirmaNombre2').textContent =
+        dos ? (datos.firmante2 || '') : '';
+
+    document.getElementById('displayFirmaCargo2').textContent =
+        dos ? (datos.cargo2 || '') : '';
 
 
     // ========================================
@@ -306,6 +396,14 @@ function frasePorRol(valor) {
 // ============================================
 
 function actualizarConstancia() {
+
+    /*
+       Los campos de la segunda firma solo se ven
+       cuando se eligieron dos.
+    */
+
+    document.getElementById('bloqueFirma2')
+        .classList.toggle('oculta', firmasDelPanel() !== 2);
 
     pintarConstancia(obtenerDatosPanel());
 
@@ -823,12 +921,34 @@ function procesarFilas(crudas) {
 
 
     /*
+       Una segunda firma que viene en el archivo cambia
+       el aspecto de la hoja. No se dice en silencio.
+    */
+
+    const firmasPanel = firmasDelPanel();
+
+    if ((camposDetectados.firmante2 || camposDetectados.cargo2) &&
+        firmasPanel === 1) {
+
+        html += '<br><span class="text-teal-700">El archivo trae una segunda ' +
+            'firma: esas constancias saldr\u00e1n con dos, aunque arriba ' +
+            'diga una.</span>';
+
+    }
+
+
+    /*
        Los campos que el archivo no trae se toman
        del panel. Conviene decirlo explicitamente.
     */
 
-    const delPanel = ['evento', 'detalles', 'firmante', 'cargo', 'rol']
-        .filter(c => !camposDetectados[c]);
+    const comunes = ['evento', 'detalles', 'firmante', 'cargo', 'rol'];
+
+    if (firmasPanel === 2) {
+        comunes.push('firmante2', 'cargo2');
+    }
+
+    const delPanel = comunes.filter(c => !camposDetectados[c]);
 
     if (delPanel.length) {
 

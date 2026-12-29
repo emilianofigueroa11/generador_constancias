@@ -160,13 +160,39 @@
                 </div>
 
 
-                <!-- Firma -->
+                <!-- Firmas -->
                 <div class="space-y-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
 
-                    <h3 class="font-bold text-gray-700 text-sm border-b pb-2 mb-2">
-                        Imágenes (Firma)
-                    </h3>
+                    <div class="flex items-center justify-between border-b pb-2 mb-2 gap-2">
 
+                        <h3 class="font-bold text-gray-700 text-sm">
+                            Firmas
+                        </h3>
+
+                        <div class="flex items-center gap-2">
+
+                            <label
+                                for="inputNumFirmas"
+                                class="text-[10px] font-bold text-gray-500 uppercase tracking-wide"
+                            >
+                                Cuántas
+                            </label>
+
+                            <select
+                                id="inputNumFirmas"
+                                class="border border-gray-300 rounded-lg p-1 text-xs bg-white"
+                                onchange="actualizarConstancia()"
+                            >
+                                <option value="1" selected>1</option>
+                                <option value="2">2</option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ============ FIRMA 1 ============ -->
 
                     <div class="grid grid-cols-2 gap-2 mt-2">
 
@@ -206,7 +232,7 @@
                     </div>
 
 
-                    <!-- Imagen firma -->
+                    <!-- Imagen firma 1 -->
                     <div class="mt-2">
 
                         <label class="block text-[10px] font-bold text-teal-600 uppercase tracking-wide mb-1">
@@ -218,8 +244,80 @@
                             id="inputFirmaImg"
                             accept="image/*"
                             class="w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer"
-                            onchange="cargarFirma(event)"
+                            onchange="cargarFirma(event, 1)"
                         >
+
+                    </div>
+
+
+                    <!-- ============ FIRMA 2 ============ -->
+
+                    <!--
+                        Aparece solo cuando se eligen dos firmas.
+                        Lo esconde la clase 'oculta' de css/styles.css.
+                    -->
+
+                    <div id="bloqueFirma2" class="oculta border-t pt-3 mt-3">
+
+                        <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-2">
+                            Segunda firma (sale a la derecha)
+                        </p>
+
+
+                        <div class="grid grid-cols-2 gap-2">
+
+                            <div>
+
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">
+                                    Nombre Firmante 2
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="inputFirmaNombre2"
+                                    value=""
+                                    class="w-full border border-gray-300 rounded-lg p-1 text-xs"
+                                    oninput="actualizarConstancia()"
+                                >
+
+                            </div>
+
+
+                            <div>
+
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">
+                                    Cargo 2
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="inputFirmaCargo2"
+                                    value=""
+                                    class="w-full border border-gray-300 rounded-lg p-1 text-xs"
+                                    oninput="actualizarConstancia()"
+                                >
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Imagen firma 2 -->
+                        <div class="mt-2">
+
+                            <label class="block text-[10px] font-bold text-teal-600 uppercase tracking-wide mb-1">
+                                Subir Imagen de Firma 2 (PNG)
+                            </label>
+
+                            <input
+                                type="file"
+                                id="inputFirmaImg2"
+                                accept="image/*"
+                                class="w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer"
+                                onchange="cargarFirma(event, 2)"
+                            >
+
+                        </div>
 
                     </div>
 
@@ -285,11 +383,23 @@
                 <code class="bg-gray-100 px-1 rounded">email</code>,
                 <code class="bg-gray-100 px-1 rounded">evento</code>,
                 <code class="bg-gray-100 px-1 rounded">detalles</code>,
-                <code class="bg-gray-100 px-1 rounded">firmante</code> y
-                <code class="bg-gray-100 px-1 rounded">cargo</code>.
+                <code class="bg-gray-100 px-1 rounded">firmante</code>,
+                <code class="bg-gray-100 px-1 rounded">cargo</code>,
+                <code class="bg-gray-100 px-1 rounded">firmante2</code> y
+                <code class="bg-gray-100 px-1 rounded">cargo2</code>.
 
                 Lo que no venga en el archivo se toma de los campos de arriba,
-                incluida la imagen de la firma.
+                incluidas las imágenes de las firmas.
+
+            </p>
+
+
+            <p class="text-xs text-gray-500 mb-3 leading-relaxed">
+
+                Una columna
+                <code class="bg-gray-100 px-1 rounded">firmante2</code>
+                hace que esas constancias salgan con dos firmas, aunque
+                arriba diga una.
 
             </p>
 
@@ -521,40 +631,89 @@
                 <!-- FOOTER -->
                 <footer class="constancia-footer flex flex-col items-center justify-end w-full relative z-40">
 
-                    <div class="flex flex-col items-center justify-end relative">
+                    <!--
+                        Una firma o dos, lado a lado.
 
-                        <!-- Firma -->
-                        <div class="h-20 w-64 flex items-end justify-center mb-1">
+                        Cuando hay una sola, 'zona-firmas' la
+                        centra igual que antes: con dos bloques
+                        del mismo ancho el centro no se mueve.
+                    -->
 
-                            <img
-                                id="displayImgFirma"
-                                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-                                class="max-h-full max-w-full object-contain"
-                                alt=""
+                    <div class="zona-firmas">
+
+
+                        <!-- ============ FIRMA 1 ============ -->
+
+                        <div class="firma-bloque">
+
+                            <div class="h-20 w-64 flex items-end justify-center mb-1">
+
+                                <img
+                                    id="displayImgFirma"
+                                    src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                                    class="max-h-full max-w-full object-contain"
+                                    alt=""
+                                >
+
+                            </div>
+
+
+                            <!-- Linea -->
+                            <div class="firma-linea bg-gray-900 mb-2"></div>
+
+
+                            <!-- Datos -->
+                            <p
+                                id="displayFirmaNombre"
+                                class="font-bold text-gray-950 text-lg font-serif-title tracking-tight text-center"
                             >
+                                Baeza Alzaga
+                            </p>
+
+
+                            <p
+                                id="displayFirmaCargo"
+                                class="text-sm text-gray-700 font-bold uppercase tracking-wide text-center"
+                            >
+                                Cargo
+                            </p>
 
                         </div>
 
 
-                        <!-- Línea -->
-                        <div class="w-80 h-0.5 bg-gray-900 mb-2"></div>
+                        <!-- ============ FIRMA 2 ============ -->
+
+                        <div id="firma2" class="firma-bloque oculta">
+
+                            <div class="h-20 w-64 flex items-end justify-center mb-1">
+
+                                <img
+                                    id="displayImgFirma2"
+                                    src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                                    class="max-h-full max-w-full object-contain"
+                                    alt=""
+                                >
+
+                            </div>
 
 
-                        <!-- Datos -->
-                        <p
-                            id="displayFirmaNombre"
-                            class="font-bold text-gray-950 text-lg font-serif-title tracking-tight text-center"
-                        >
-                            Baeza Alzaga
-                        </p>
+                            <div class="firma-linea bg-gray-900 mb-2"></div>
 
 
-                        <p
-                            id="displayFirmaCargo"
-                            class="text-sm text-gray-700 font-bold uppercase tracking-wide text-center"
-                        >
-                            Cargo
-                        </p>
+                            <p
+                                id="displayFirmaNombre2"
+                                class="font-bold text-gray-950 text-lg font-serif-title tracking-tight text-center"
+                            >
+                            </p>
+
+
+                            <p
+                                id="displayFirmaCargo2"
+                                class="text-sm text-gray-700 font-bold uppercase tracking-wide text-center"
+                            >
+                            </p>
+
+                        </div>
 
 
                     </div>

@@ -254,7 +254,7 @@ guardarlos a propósito.
 ## 8. Columnas que entiende el generador
 
 Solo **`nombre`** es obligatoria. Lo que no venga en el archivo se toma de los
-campos del panel, incluida la imagen de la firma.
+campos del panel, incluidas las imágenes de las firmas.
 
 | Columna | Para qué sirve | También acepta |
 |---|---|---|
@@ -266,6 +266,8 @@ campos del panel, incluida la imagen de la firma.
 | `detalles` | Fecha y lugar | `fecha`, `lugar`, `sede` |
 | `firmante` | Quién firma | `firma` |
 | `cargo` | Cargo de quien firma | `puesto` |
+| `firmante2` | La segunda firma, si la hay | `firma 2`, `segundo firmante` |
+| `cargo2` | Cargo del segundo firmante | `puesto 2`, `cargo 2` |
 
 Notas:
 
@@ -275,12 +277,45 @@ Notas:
   Cualquier otra cosa, **incluido el vacío**, se toma como no confirmada.
 - El filtro de asistencia **solo se activa si la columna está presente**. Los
   archivos hechos a mano, sin esa columna, siguen funcionando igual que siempre.
+- Lo mismo con `firmante2`: si el archivo la trae, esas constancias salen con dos
+  firmas aunque el panel diga una, y el generador lo avisa en pantalla. Ver la
+  sección 9.
 - Columnas como `Marca temporal` o `Código de asistencia` se ignoran sin avisar:
   el código se valida en la hoja de cálculo, no en el generador.
 
 ---
 
-## 9. El ZIP y el correo
+## 9. Constancias con dos firmas
+
+Una constancia puede llevar **una firma o dos**. Se elige arriba del panel, en
+**Firmas: 1 / 2**. Al poner 2 aparecen los campos de la segunda (nombre, cargo e
+imagen) y la constancia las imprime lado a lado, con las dos rayas a la misma
+altura.
+
+Las **imágenes** de las firmas siempre salen del panel, nunca del archivo: un CSV
+no puede llevar una imagen dentro.
+
+Para un lote hay dos caminos:
+
+- **Las mismas dos firmas para todos**: se eligen 2 en el panel, se llenan los
+  campos, y ya. El archivo no necesita nada.
+- **Que cambie según la fila**: se agrega al archivo una columna `firmante2` (y si
+  hace falta `cargo2`). Las filas que la traigan salen con dos firmas aunque
+  arriba diga 1, y el generador lo avisa al cargar el archivo.
+
+> **Con el panel en 1**, una fila que deja `firmante2` vacía sale con una sola
+> firma. Así se manda un solo archivo con constancias de los dos tipos.
+>
+> **Con el panel en 2** es al revés: la celda vacía toma la firma del panel, y
+> todas salen con dos. El panel es el valor por omisión; el archivo lo pisa.
+
+**Un detalle de diseño:** si el nombre o el cargo del segundo firmante son muy
+largos, se parten en dos renglones para no empujar la otra firma fuera de la
+hoja. Se ve bien, pero un cargo corto se lee mejor.
+
+---
+
+## 10. El ZIP y el correo
 
 El generador descarga un `.zip` con todos los PDF y el manifiesto. Cada constancia
 pesa unos 155 KB.

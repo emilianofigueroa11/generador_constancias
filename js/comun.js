@@ -72,6 +72,36 @@ const COLUMNAS = {
         'puesto',
         'cargo firmante'
     ],
+
+    /*
+       La segunda firma.
+
+       normalizarEncabezado() no toca los numeros, asi
+       que 'firmante2' nunca se confunde con 'firmante'.
+
+       'firma 2' y 'firmante 2' con espacio tambien
+       entran, porque los espacios repetidos ya se
+       colapsaron antes de comparar.
+    */
+
+    firmante2: [
+        'firmante2',
+        'firmante 2',
+        'firma2',
+        'firma 2',
+        'segundo firmante',
+        'nombre firmante 2',
+        'nombre del segundo firmante'
+    ],
+    cargo2: [
+        'cargo2',
+        'cargo 2',
+        'puesto2',
+        'puesto 2',
+        'cargo firmante 2',
+        'segundo cargo',
+        'cargo del segundo firmante'
+    ],
     email: [
         'email',
         'e-mail',

@@ -150,6 +150,100 @@ body {
 
 
 /* ============================================
+   FIRMAS
+============================================ */
+
+/*
+   Una firma o dos, lado a lado.
+
+   Con una sola queda centrada igual que antes,
+   porque el bloque de la segunda no ocupa lugar
+   cuando esta oculto.
+*/
+
+.zona-firmas {
+    display: flex;
+
+    /*
+       Alineadas por arriba, no por abajo.
+
+       Las dos imagenes de firma miden lo mismo, asi que
+       alinear el borde de arriba deja las dos rayas a la
+       misma altura, que es lo que se ve.
+
+       Alineandolas por abajo, un nombre que se parte en
+       dos renglones subiria su raya y las dos quedarian
+       a distinta altura.
+    */
+    align-items: flex-start;
+
+    justify-content: center;
+
+    /*
+       La hoja mide 1123px y el contenido lleva 48px
+       de margen a cada lado: quedan 1027px.
+
+       Dos bloques de 420 mas 64 de separacion son
+       904, asi que caben sin tocarse ni salirse.
+    */
+    gap: 4rem;
+
+    position: relative;
+}
+
+
+.firma-bloque {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+
+    position: relative;
+
+    /*
+       Sin tope, un nombre muy largo empujaria la otra
+       firma fuera de la hoja.
+
+       Con el, el nombre parte en dos renglones antes
+       de llegar a ese punto.
+    */
+    max-width: 420px;
+}
+
+
+/* La raya sobre la que va el nombre */
+
+.firma-linea {
+    width: 20rem;
+    height: 2px;
+    flex-shrink: 0;
+}
+
+
+/* ============================================
+   ESCONDER
+============================================ */
+
+/*
+   Clase propia en vez de la 'hidden' de Tailwind.
+
+   Tailwind se carga desde un CDN que inyecta sus
+   estilos en caliente, y entonces el orden contra
+   esta hoja no esta garantizado: 'display: flex'
+   de .firma-bloque podria ganarle a 'hidden' y la
+   segunda firma apareceria cuando no debe.
+
+   Con dos clases propias el ganador es siempre
+   el mismo.
+*/
+
+.oculta,
+.firma-bloque.oculta {
+    display: none;
+}
+
+
+/* ============================================
    NOMBRES LARGOS
 ============================================ */
 
