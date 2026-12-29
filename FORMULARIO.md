@@ -263,6 +263,7 @@ campos del panel, incluidas las imágenes de las firmas.
 | `email` | Solo para el manifiesto; no se imprime | `correo`, `dirección de correo electrónico` |
 | `asistio` | **Filtra**: solo pasan las filas confirmadas | `asistencia`, `validado`, `confirmado`, `presente` |
 | `evento` | Nombre del evento | `curso`, `taller` |
+| `actividad` | La palabra antes del nombre: `ponencia`, `capacitacion`... | `tipo de actividad` |
 | `detalles` | Fecha y lugar | `fecha`, `lugar`, `sede` |
 | `firmante` | Quién firma | `firma` |
 | `cargo` | Cargo de quien firma | `puesto` |
@@ -280,6 +281,11 @@ Notas:
 - Lo mismo con `firmante2`: si el archivo la trae, esas constancias salen con dos
   firmas aunque el panel diga una, y el generador lo avisa en pantalla. Ver la
   sección 9.
+- `actividad` cambia la frase: con `ponencia` dice "como ASISTENTE **en la
+  ponencia:**". Se aceptan `evento` (el de siempre), `ponencia`, `capacitacion`,
+  `curso`, `taller`, `conferencia`, `sesion`, `jornada`, `seminario`, `congreso`,
+  `simposio`, `diplomado`, `programa`, y `ninguno` para que diga solo
+  "**en:**". Vacía, dice "en el evento", como siempre.
 - Columnas como `Marca temporal` o `Código de asistencia` se ignoran sin avisar:
   el código se valida en la hoja de cálculo, no en el generador.
 

@@ -53,6 +53,50 @@ const FRASES_ROL = {
 
 
 // ============================================
+// TIPO DE ACTIVIDAD
+// ============================================
+
+/*
+   La frase de la constancia termina en 'en el
+   evento:', pero no todo es un evento: hay
+   ponencias, capacitaciones, cursos.
+
+   Aqui va el articulo pegado al sustantivo, porque
+   en espanol cambia con cada palabra ('el curso',
+   'la ponencia') y no se puede armar sola.
+
+   A diferencia de FRASES_ROL, el <select> guarda la
+   clave corta y no la frase. Asi el panel y el
+   archivo hablan el mismo idioma, y la traduccion
+   ocurre en un solo lugar.
+*/
+
+const FRASES_ACTIVIDAD = {
+    'evento': 'en el evento:',
+    'ponencia': 'en la ponencia:',
+    'capacitacion': 'en la capacitación:',
+    'curso': 'en el curso:',
+    'taller': 'en el taller:',
+    'conferencia': 'en la conferencia:',
+    'sesion': 'en la sesión:',
+    'jornada': 'en la jornada:',
+    'seminario': 'en el seminario:',
+    'congreso': 'en el congreso:',
+    'simposio': 'en el simposio:',
+    'diplomado': 'en el diplomado:',
+    'programa': 'en el programa:',
+
+    /*
+       Para cuando lo que sigue no es ninguna de
+       esas palabras y la frase se lee mejor sola:
+       'como ASISTENTE en: Capacitaciones
+       Mensuales...'.
+    */
+    'ninguno': 'en:'
+};
+
+
+// ============================================
 // COLUMNAS QUE SE IGNORAN EN SILENCIO
 // ============================================
 
@@ -252,6 +296,7 @@ function obtenerDatosPanel() {
     return {
         nombre: document.getElementById('inputNombre').value,
         rol: document.getElementById('inputRol').value,
+        actividad: document.getElementById('inputActividad').value,
         evento: document.getElementById('inputEvento').value,
         detalles: document.getElementById('inputDetalles').value,
         firmante: document.getElementById('inputFirmaNombre').value,
@@ -307,6 +352,9 @@ function pintarConstancia(datos) {
 
     document.getElementById('displayRol').textContent =
         frasePorRol(datos.rol);
+
+    document.getElementById('displayActividad').textContent =
+        fraseActividad(datos.actividad);
 
     document.getElementById('displayEvento').textContent =
         datos.evento || '';
@@ -387,6 +435,33 @@ function frasePorRol(valor) {
     const clave = normalizar(valor);
 
     return FRASES_ROL[clave] || valor;
+
+}
+
+
+// ============================================
+// FRASE DEL TIPO DE ACTIVIDAD
+// ============================================
+
+/*
+   Sin dato devuelve 'en el evento:', que es como se
+   comportaba antes de que esto existiera: los
+   archivos de siempre siguen saliendo igual.
+
+   Una palabra que no este en la lista se imprime
+   tal cual, igual que con los roles, por si algun
+   dia hace falta una que no previmos.
+*/
+
+function fraseActividad(valor) {
+
+    if (!valor) {
+        return FRASES_ACTIVIDAD.evento;
+    }
+
+    const clave = normalizar(valor);
+
+    return FRASES_ACTIVIDAD[clave] || valor;
 
 }
 
@@ -942,7 +1017,7 @@ function procesarFilas(crudas) {
        del panel. Conviene decirlo explicitamente.
     */
 
-    const comunes = ['evento', 'detalles', 'firmante', 'cargo', 'rol'];
+    const comunes = ['evento', 'detalles', 'firmante', 'cargo', 'rol', 'actividad'];
 
     if (firmasPanel === 2) {
         comunes.push('firmante2', 'cargo2');
@@ -1067,7 +1142,17 @@ function cancelarGeneracion() {
 
 function construirManifiesto(registros) {
 
-    const lineas = ['archivo,nombre,email,rol'];
+    /*
+       Van tambien el evento y los detalles porque
+       una misma persona puede tener varias
+       constancias en un lote, y entonces los
+       archivos se llaman igual con un _2 al final.
+
+       Sin estas dos columnas no habria como saber
+       cual es cual sin abrirlos uno por uno.
+    */
+
+    const lineas = ['archivo,nombre,email,rol,evento,detalles'];
 
     registros.forEach(r => {
 
@@ -1075,7 +1160,9 @@ function construirManifiesto(registros) {
             csvCampo(r.archivo),
             csvCampo(r.nombre),
             csvCampo(r.email),
-            csvCampo(r.rol)
+            csvCampo(r.rol),
+            csvCampo(r.evento),
+            csvCampo(r.detalles)
         ].join(','));
 
     });
@@ -1182,7 +1269,9 @@ async function generarZip() {
                     archivo: archivo,
                     nombre: datos.nombre,
                     email: fila.email || '',
-                    rol: datos.rol || ''
+                    rol: datos.rol || '',
+                    evento: datos.evento || '',
+                    detalles: datos.detalles || ''
                 });
 
             }

@@ -1,0 +1,21 @@
+# ============================================
+# LO QUE NUNCA DEBE SUBIRSE
+# ============================================
+
+# Listas de asistencia: son datos de personas
+# reales (nombres y correos). Van en la carpeta
+# para trabajar con ellas, no al repositorio.
+*.xlsx
+*.xls
+*.csv
+
+# Firmas escaneadas. Una firma publicada en un
+# repositorio es una firma que cualquiera puede
+# recortar y pegar en otro documento.
+firma_*.png
+firma_*.jpg
+firma_*.jpeg
+
+# Constancias ya generadas
+*.zip
+*.pdf

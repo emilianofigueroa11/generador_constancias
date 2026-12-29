@@ -53,6 +53,21 @@ const COLUMNAS = {
         'curso',
         'taller'
     ],
+
+    /*
+       Que palabra usar en 'como ASISTENTE en el
+       evento': evento, ponencia, capacitacion...
+
+       No se llama 'tipo' porque esa palabra ya es
+       sinonimo de 'rol', y dos campos no pueden
+       responder al mismo encabezado.
+    */
+
+    actividad: [
+        'actividad',
+        'tipo de actividad',
+        'tipo de evento'
+    ],
     detalles: [
         'detalles',
         'detalle',
